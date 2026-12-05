@@ -1,7 +1,7 @@
 import path from 'node:path';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
-import { createApiApp } from './serverApp';
+import { createApiApp } from './api/index';
 
 const PORT = 3000;
 
