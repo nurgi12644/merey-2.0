@@ -30,6 +30,7 @@ import {
   getStatusClasses,
   getStatusLabel,
 } from '../lib/format';
+import { getApiFailureMessage, parseJsonSafe } from '../lib/http';
 import type {
   AuthStatusResponse,
   BlockedSlotItem,
@@ -167,13 +168,24 @@ export function AdminPanel({ onDataMutated }: AdminPanelProps) {
     setCheckingAuth(true);
     try {
       const res = await fetch('/api/auth/status');
-      const data = (await res.json()) as AuthStatusResponse;
+      const data = await parseJsonSafe<AuthStatusResponse>(res);
+      if (!res.ok || !data) {
+        setAuthStatus({ configured: true, envManaged: false });
+        setAuthError(
+          res.status === 404
+            ? 'Сервер API бағыты табылмады (404). Хостингке /api функциясы орналасқанын тексеріңіз.'
+            : `Сервермен байланыс орнатылмады (${res.status}).`,
+        );
+        return;
+      }
+      setAuthError('');
       setAuthStatus(data);
       if (!data.configured && !data.envManaged) {
         setRecoveryMode(false);
       }
     } catch {
       setAuthStatus({ configured: true, envManaged: false });
+      setAuthError('Сервермен байланысу мүмкін болмады. Интернет немесе сервер күйін тексеріңіз.');
     } finally {
       setCheckingAuth(false);
     }
@@ -195,7 +207,7 @@ export function AdminPanel({ onDataMutated }: AdminPanelProps) {
           setAuthError('Сессия мерзімі аяқталды. Қайта кіріңіз.');
           return;
         }
-        const data = (await res.json()) as {
+        const data = await parseJsonSafe<{
           studio: StudioInfo;
           services: ServiceItem[];
           bookings: BookingItem[];
@@ -204,7 +216,14 @@ export function AdminPanel({ onDataMutated }: AdminPanelProps) {
           envManaged: boolean;
           hasRecovery?: boolean;
           adminUsername: string;
-        };
+          error?: string;
+        }>(res);
+        if (!res.ok || !data) {
+          setActionError(
+            getApiFailureMessage(res, data, 'Деректерді жүктеу мүмкін болмады.'),
+          );
+          return;
+        }
         setStudio(data.studio);
         setServices(data.services);
         setBookings(data.bookings);
@@ -257,13 +276,15 @@ export function AdminPanel({ onDataMutated }: AdminPanelProps) {
           recoveryWord: trimmedRecovery || undefined,
         }),
       });
-      const data = (await res.json()) as {
+      const data = await parseJsonSafe<{
         token?: string;
         username?: string;
         error?: string;
-      };
-      if (!res.ok || !data.token) {
-        setAuthError(data.error || 'Тіркелгіні бекіту мүмкін болмады.');
+      }>(res);
+      if (!res.ok || !data?.token) {
+        setAuthError(
+          getApiFailureMessage(res, data, 'Тіркелгіні бекіту мүмкін болмады.'),
+        );
         return;
       }
       setToken(data.token);
@@ -303,13 +324,19 @@ export function AdminPanel({ onDataMutated }: AdminPanelProps) {
           newPassword: recoveryNewPass,
         }),
       });
-      const data = (await res.json()) as {
+      const data = await parseJsonSafe<{
         token?: string;
         username?: string;
         error?: string;
-      };
-      if (!res.ok || !data.token) {
-        setAuthError(data.error || 'Құпиясөзді қалпына келтіру сәтсіз аяқталды.');
+      }>(res);
+      if (!res.ok || !data?.token) {
+        setAuthError(
+          getApiFailureMessage(
+            res,
+            data,
+            'Құпиясөзді қалпына келтіру сәтсіз аяқталды.',
+          ),
+        );
         return;
       }
       setToken(data.token);
@@ -340,13 +367,15 @@ export function AdminPanel({ onDataMutated }: AdminPanelProps) {
           password: loginPassword,
         }),
       });
-      const data = (await res.json()) as {
+      const data = await parseJsonSafe<{
         token?: string;
         username?: string;
         error?: string;
-      };
-      if (!res.ok || !data.token) {
-        setAuthError(data.error || 'Логин немесе құпиясөз қате.');
+      }>(res);
+      if (!res.ok || !data?.token) {
+        setAuthError(
+          getApiFailureMessage(res, data, 'Логин немесе құпиясөз қате.'),
+        );
         return;
       }
       setToken(data.token);

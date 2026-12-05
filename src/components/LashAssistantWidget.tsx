@@ -1,5 +1,6 @@
 import { MessageCircle, Send, Sparkles, X } from 'lucide-react';
 import { FormEvent, useEffect, useRef, useState } from 'react';
+import { getApiFailureMessage, parseJsonSafe } from '../lib/http';
 
 interface ChatMessage {
   id: string;
@@ -68,10 +69,14 @@ export function LashAssistantWidget({ onBookClick }: LashAssistantWidgetProps) {
           history: historyPayload,
         }),
       });
-      const data = (await res.json()) as { reply?: string; error?: string };
-      if (!res.ok || !data.reply) {
+      const data = await parseJsonSafe<{ reply?: string; error?: string }>(res);
+      if (!res.ok || !data?.reply) {
         setErrorMsg(
-          data.error || 'Жауап алу мүмкін болмады. Қайталап көріңіз.',
+          getApiFailureMessage(
+            res,
+            data,
+            'Жауап алу мүмкін болмады. Қайталап көріңіз.',
+          ),
         );
         return;
       }
