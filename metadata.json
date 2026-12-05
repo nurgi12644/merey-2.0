@@ -1,0 +1,6 @@
+{
+  "name": "Merey Beauty Studia",
+  "description": "Кірпік өсіру студиясы: бағалар тізімі, онлайн алдын ала жазылу, клиенттер пікірлері және админ панель.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
